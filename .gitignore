@@ -1,0 +1,8 @@
+validation/
+*.zip
+eval_out/crops/
+eval_out/*.npy
+df2_items.csv
+__pycache__/
+.ipynb_checkpoints/
+*.ipynb
