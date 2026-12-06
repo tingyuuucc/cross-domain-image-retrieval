@@ -25,7 +25,12 @@ Retrieval (consumer query to 4,734 shop items; 2,216 queries):
 
 `hard-official` negatives (same `pair_id`, different `style`, same category) cover 1,094 test queries.
 Full tables with confidence intervals, thresholds and viewpoint breakdowns are in `results/`.
-A manual audit of 100 hard negatives (single annotator) is in `results/audit_100.csv`.
+A manual audit of 100 hard negatives (single annotator) is in `results/audit_100.csv`:
+1 pair judged the same product, 94 different, 5 unsure (same-product rate 1.0%, Wilson 95% interval 0.2-5.4%).
+
+Sensitivity check (`--pad`, crops padded to a gray square): FashionSigLIP and MODA AUCs change by at most 0.005 and the
+model order is unchanged in every tier; CLIP improves on easy (0.776 to 0.813) and hard-mined (0.465 to 0.504).
+See `results/compare_pad_verification.csv` and `results/compare_pad_retrieval.csv`.
 
 **Caution when reading the MODA numbers.** MODA was fine-tuned on DeepFashion2 consumer-shop pairs by its authors and the
 split used for training is not documented, so the evaluation images may overlap with its training data. MODA results are
@@ -52,6 +57,8 @@ src/
   df2_embed.py        split by pair_id, crop every item, embed with CLIP / FashionSigLIP / MODA / DINOv2
   df2_eval.py         build the negative tiers, run verification + retrieval, make figures, audit sample
   df2_examples.py     qualitative figure: exact match vs lookalike with each model's rank
+  df2_audit_summary.py  count same / different / unsure in the manual audit, with Wilson intervals
+  df2_compare_pad.py    compare the main run with the --pad sensitivity run
 pilot/                small pilot scripts used to design the study (not needed to reproduce the final results)
 results/              CSV/JSON outputs of the final run, manual audit labels
 figures/              figures used in the report
@@ -85,6 +92,10 @@ python src/df2_eval.py --out eval_out
 # 5. qualitative example figure
 python src/df2_examples.py --out eval_out
 
+# 6. summarise the manual audit (after labelling eval_out/audit_100.csv) and compare with the --pad run
+python src/df2_audit_summary.py --csv eval_out/audit_100.csv
+python src/df2_compare_pad.py --dir eval_out
+
 # sensitivity check: pad crops to a square before the models' own preprocessing
 python src/df2_embed.py --items df2_items.csv --zip /path/to/validation --pad --models clip,fashionsiglip,moda
 python src/df2_eval.py --out eval_out --suffix _pad
@@ -97,11 +108,13 @@ If the data are in a password-protected zip, pass `--zip /path/validation.zip` a
 ## Limitations
 
 - "Same product" means the same `pair_id` and `style` in the DeepFashion2 annotations. Different styles are mostly different colourways or prints of one design.
-- The manual audit has one annotator and 50 pairs per hard tier.
+- The manual audit has one annotator and 50 pairs per hard tier, and covers only the two hard tiers.
+- Each query contributes one positive and one negative per tier (fixed seed), and bootstrap intervals resample pairs, not `pair_id`s.
+- `figures/` holds only statistical plots; example figures that show DeepFashion2 photos are not included because the data are not redistributable.
 - The models' own preprocessing resizes and centre-crops, which can cut off tall garments. The `--pad` option is a sensitivity check for this.
 - Possible training-data overlap for MODA (see above).
 
 ## AI assistance
 
-The Python scripts were drafted and debugged with an AI assistant (Claude) and were run, checked and adjusted by the author.
+The Python scripts were drafted and debugged with AI assistants (Claude, and ChatGPT for early topic scoping) and were run, checked and adjusted by the author.
 Every number in `results/` comes from running these scripts on the DeepFashion2 validation split.
