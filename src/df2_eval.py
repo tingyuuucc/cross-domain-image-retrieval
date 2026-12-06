@@ -148,16 +148,20 @@ print("\nRETRIEVAL (test split)\n", ret.round(3).T.to_string())
 json.dump({"verification": ver.to_dict("records"), "retrieval": rrows}, open(f"{OUT}/results{SUF}.json", "w"), indent=1)
 
 # ---------------- figures ----------------
-fig, ax = plt.subplots(figsize=(6.4, 3.2))
+fig, ax = plt.subplots(figsize=(5.0, 2.9))
 w = 0.8 / len(MODELS)
 for j, m in enumerate(MODELS):
     d = ver[ver["model"] == m].set_index("tier").reindex(TIERS)
     x = np.arange(len(TIERS)) + j * w
     ax.bar(x, d["auc"], w, yerr=[d["auc"] - d["auc_lo"], d["auc_hi"] - d["auc"]], capsize=2, label=m)
+    for xi, v, hi in zip(x, d["auc"], d["auc_hi"]):
+        ax.text(xi, hi + 0.012, f"{v:.2f}", ha="center", va="bottom", fontsize=6)
+ax.axhline(0.5, color="gray", ls="--", lw=0.8, label="chance (0.5)")
 ax.set_xticks(np.arange(len(TIERS)) + w * (len(MODELS) - 1) / 2); ax.set_xticklabels(TIERS)
-ax.set_ylabel("ROC-AUC (test)"); ax.set_ylim(0.5, 1.0); ax.legend(fontsize=7)
+ax.set_ylabel("ROC-AUC (test)"); ax.set_ylim(0.0, 1.1); ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])  # full axis so values below 0.5 stay visible
+ax.legend(fontsize=7, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.12), frameon=False)
 ax.set_title("Positives vs each negative tier (95% bootstrap CI)", fontsize=9)
-plt.tight_layout(); plt.savefig(f"{OUT}/fig_auc_by_tier{SUF}.png", dpi=200); plt.close()
+plt.tight_layout(); plt.savefig(f"{OUT}/fig_auc_by_tier{SUF}.png", dpi=200, bbox_inches="tight"); plt.close()
 
 fig, axs = plt.subplots(1, len(MODELS), figsize=(3.0 * len(MODELS), 2.6), sharey=True)
 for a, m in zip(np.atleast_1d(axs), MODELS):
