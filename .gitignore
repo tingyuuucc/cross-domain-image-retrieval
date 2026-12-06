@@ -6,3 +6,5 @@ df2_items.csv
 __pycache__/
 .ipynb_checkpoints/
 *.ipynb
+figures/fig_examples.png
+audit_page*.png
