@@ -59,6 +59,7 @@ src/
   df2_examples.py     qualitative figure: exact match vs lookalike with each model's rank
   df2_audit_summary.py  count same / different / unsure in the manual audit, with Wilson intervals
   df2_compare_pad.py    compare the main run with the --pad sensitivity run
+  df2_robust.py         common-query AUCs and cluster bootstrap by pair_id (reads eval_pairs.csv, same pairs)
 pilot/                small pilot scripts used to design the study (not needed to reproduce the final results)
 results/              CSV/JSON outputs of the final run, manual audit labels
 figures/              figures used in the report
@@ -95,6 +96,7 @@ python src/df2_examples.py --out eval_out
 # 6. summarise the manual audit (after labelling eval_out/audit_100.csv) and compare with the --pad run
 python src/df2_audit_summary.py --csv eval_out/audit_100.csv
 python src/df2_compare_pad.py --dir eval_out
+python src/df2_robust.py --out eval_out        # results_robust.csv, results_robust_diff.csv
 
 # sensitivity check: pad crops to a square before the models' own preprocessing
 python src/df2_embed.py --items df2_items.csv --zip /path/to/validation --pad --models clip,fashionsiglip,moda
