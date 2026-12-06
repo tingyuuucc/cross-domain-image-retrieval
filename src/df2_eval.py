@@ -11,7 +11,7 @@
 # The threshold is chosen on val (balanced accuracy averaged over tiers) and applied unchanged to test.
 # Retrieval (test split): consumer query -> all shop items of the test split.
 #
-# Tested by Claude on synthetic embeddings only (see the --selftest flag); not yet run on the real embeddings.
+# Rerun-safe: reads the cached emb_*.npy files, so no re-embedding is needed.
 
 import argparse, json, os
 import numpy as np, pandas as pd
@@ -167,11 +167,11 @@ plt.tight_layout(); plt.savefig(f"{OUT}/fig_auc_by_tier{SUF}.png", dpi=200, bbox
 fig, axs = plt.subplots(1, len(MODELS), figsize=(3.0 * len(MODELS), 2.6), sharey=True)
 for a, m in zip(np.atleast_1d(axs), MODELS):
     sc = tier_scores(E[m], pairs["test"])
-    a.hist(sc["easy"][1], bins=40, alpha=.5, density=True, label="positive")
+    a.hist(sc["easy"][1], bins=40, alpha=.5, density=True, label="Positive")
     for t in ["medium", "hard_official", "hard_mined"]:
-        if len(sc[t][2]): a.hist(sc[t][2], bins=40, alpha=.4, density=True, label=t)
-    a.set_title(m, fontsize=8); a.set_xlabel("cosine similarity", fontsize=7)
-np.atleast_1d(axs)[0].legend(fontsize=6)
+        if len(sc[t][2]): a.hist(sc[t][2], bins=40, alpha=.4, density=True, label=t.capitalize().replace("_", "-"))
+    a.set_title(NICE.get(m, m), fontsize=8); a.set_xlabel("Cosine similarity", fontsize=7)
+np.atleast_1d(axs)[0].set_ylabel("Density", fontsize=7); np.atleast_1d(axs)[0].legend(fontsize=6)
 plt.tight_layout(); plt.savefig(f"{OUT}/fig_score_hist{SUF}.png", dpi=200); plt.close()
 
 if SUF:
