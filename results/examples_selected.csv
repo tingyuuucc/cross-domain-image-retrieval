@@ -1,0 +1,3 @@
+label,how_selected,q,pos,lk,sim_pos_clip,sim_lk_clip,rank_pos_clip,rank_lk_clip,sim_pos_fashionsiglip,sim_lk_fashionsiglip,rank_pos_fashionsiglip,rank_lk_fashionsiglip,sim_pos_moda,sim_lk_moda,rank_pos_moda,rank_lk_moda
+A: random,random test query that has an official lookalike,2886.0,10281.0,10277.0,0.7337436676025391,0.8008813261985779,1988.0,326.0,0.8713767528533936,0.8691132068634033,7.0,8.0,0.8295674324035645,0.813493013381958,5.0,8.0
+B: contrast,CONTRAST: fashionsiglip ranks the lookalike above the exact match (both in its top 20); moda ranks the exact match first,3393.0,11304.0,11317.0,0.8028383255004883,0.7829122543334961,406.0,751.0,0.770251989364624,0.777345597743988,3.0,1.0,0.8246878385543823,0.6497352123260498,1.0,6.0
