@@ -1,8 +1,0 @@
-torch>=2.0
-transformers>=4.40
-open_clip_torch>=2.24
-numpy
-pandas
-scikit-learn
-matplotlib
-pillow
