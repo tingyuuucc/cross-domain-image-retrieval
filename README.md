@@ -1,6 +1,6 @@
 # Can fashion foundation models tell the exact product from a visually similar lookalike?
 
-**Report (PDF):** [report/Final Project.pdf](report/Final%20Project.pdf)
+**Report (PDF):** [report/final_report.pdf](report/final_report.pdf)
 
 DATASCI 507 final project (University of Michigan). A controlled evaluation of three pretrained image encoders on
 DeepFashion2 consumer-to-shop **pair verification** and **retrieval**: CLIP ViT-B/32, Marqo-FashionSigLIP and
