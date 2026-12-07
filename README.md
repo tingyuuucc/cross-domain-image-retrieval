@@ -64,7 +64,7 @@ the test split is used for reporting. Only val and test items are embedded becau
 ```
 src/
   df2_stats.py        read the annotation JSON files, write df2_items.csv, print dataset statistics
-  df2_c2s_counts.py   count consumer-to-shop positive and hard-official pairs (Table I numbers)
+  df2_c2s_counts.py   count consumer-to-shop positive and hard-official pairs (pair counts used in the report)
   df2_embed.py        split by pair_id, crop every item, embed with CLIP / FashionSigLIP / MODA / DINOv2
   df2_eval.py         build the negative tiers, run verification + retrieval, make figures, audit sample
   df2_examples.py     qualitative figure: exact match vs lookalike with each model's rank
@@ -92,7 +92,7 @@ pip install -r requirements.txt
 # 1. annotations -> df2_items.csv (one row per clothing item)
 DF2_ANNO_DIR=/path/to/validation/annos python src/df2_stats.py
 
-# 2. (optional) Table I counts for consumer-to-shop pairs
+# 2. (optional) count consumer-to-shop positive and hard-official pairs
 python src/df2_c2s_counts.py
 
 # 3. split, crop, embed (long step; resumable)
@@ -115,8 +115,9 @@ python src/df2_compare_pad.py --dir eval_out      # needs both the main run and 
 # 7. robustness: common-query AUCs and cluster bootstrap by pair_id (same pairs as the main run)
 python src/df2_robust.py --out eval_out           # results_robust.csv, results_robust_diff.csv, fig_auc_by_tier_cluster.png
 
-# 8. summarise the manual audit (after labelling eval_out/audit_100.csv)
-python src/df2_audit_summary.py --csv eval_out/audit_100.csv
+# 8. summarise the manual audit: the author's completed labels are in results/audit_100.csv
+python src/df2_audit_summary.py --csv results/audit_100.csv
+# (to label your own sample, fill in eval_out/audit_100.csv and pass that path instead)
 ```
 
 If the data are in a password-protected zip, pass `--zip /path/validation.zip` and enter the password when asked
