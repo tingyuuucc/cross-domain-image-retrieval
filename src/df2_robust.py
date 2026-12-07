@@ -80,3 +80,23 @@ print("\nAUC with cluster-bootstrap 95% CI\n", res.round(3).to_string(index=Fals
 print("\nPaired model gaps (same resamples)\n", dif.round(3).to_string(index=False))
 c = res[res["population"] == "common_queries"].pivot(index="model", columns="tier", values="auc")[TIERS]
 print("\nHardest tier per model on the common queries:\n", c.idxmin(axis=1).to_string())
+
+# Fig. 2 version with the cluster-bootstrap intervals (all queries), same style as df2_eval.py
+import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+NICE = {"clip": "CLIP", "fashionsiglip": "FashionSigLIP", "moda": "MODA"}
+ver = res[res["population"] == "all_queries"]
+fig, ax = plt.subplots(figsize=(5.0, 2.5))
+w = 0.8 / len(MODELS)
+for j, m in enumerate(MODELS):
+    d = ver[ver["model"] == m].set_index("tier").reindex(TIERS)
+    x = np.arange(len(TIERS)) + j * w
+    ax.bar(x, d["auc"], w, yerr=[d["auc"] - d["ci_lo"], d["ci_hi"] - d["auc"]], capsize=2, label=NICE.get(m, m))
+    for xi, v, hi in zip(x, d["auc"], d["ci_hi"]):
+        ax.text(xi, hi + 0.012, f"{v:.3f}", ha="center", va="bottom", fontsize=5.5)
+ax.axhline(0.5, color="gray", ls="--", lw=0.8, label="Chance (0.5)")
+ax.set_xticks(np.arange(len(TIERS)) + w * (len(MODELS) - 1) / 2)
+ax.set_xticklabels([t.capitalize().replace("_", "-") for t in TIERS])
+ax.set_ylabel("ROC-AUC (test)"); ax.set_ylim(0.0, 1.1); ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
+ax.legend(fontsize=7, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.12), frameon=False)
+ax.set_title("ROC-AUC by Negative Tier (" + ("Square-Padded" if SUF else "Original") + " Crops)", fontsize=9)
+plt.tight_layout(); plt.savefig(f"{OUT}/fig_auc_by_tier_cluster{SUF}.png", dpi=200, bbox_inches="tight"); plt.close()
