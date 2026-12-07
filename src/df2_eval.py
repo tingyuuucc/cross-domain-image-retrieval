@@ -189,14 +189,19 @@ def plot_auc(df, lo_col, hi_col, path, title=None):
 
 plot_auc(ver, "auc_lo", "auc_hi", f"{OUT}/fig_auc_by_tier{SUF}.png")
 
+HCOL = {"positive": "#3F4E5C", "medium": "#D6C8AE", "hard_official": "#C9775F", "hard_mined": "#7B6485"}  # muted palette, checked with a colour-separation validator
+INK, MUTED = "#3B3A39", "#7A7773"
 fig, axs = plt.subplots(1, len(MODELS), figsize=(5.6, 1.62), sharey=True)  # drawn at about its printed size so fonts stay readable
 for a, m in zip(np.atleast_1d(axs), MODELS):
     sc = tier_scores(E[m], pairs["test"])
-    a.hist(sc["easy"][1], bins=40, alpha=.5, density=True, label="Positive")
+    a.hist(sc["easy"][1], bins=40, alpha=.6, density=True, label="Positive", color=HCOL["positive"], linewidth=0)
     for t in ["medium", "hard_official", "hard_mined"]:
-        if len(sc[t][2]): a.hist(sc[t][2], bins=40, alpha=.4, density=True, label=t.capitalize().replace("_", "-"))
-    a.set_title(NICE.get(m, m), fontsize=7); a.set_xlabel("Cosine similarity", fontsize=6.5); a.tick_params(labelsize=6)
-np.atleast_1d(axs)[0].set_ylabel("Density", fontsize=6.5); np.atleast_1d(axs)[0].legend(fontsize=5.5, handlelength=1.2)
+        if len(sc[t][2]): a.hist(sc[t][2], bins=40, alpha=.6, density=True, label=t.capitalize().replace("_", "-"), color=HCOL[t], linewidth=0)
+    a.set_title(NICE.get(m, m), fontsize=7, color=INK); a.set_xlabel("Cosine similarity", fontsize=6.5, color=INK)
+    a.tick_params(labelsize=6, length=0, colors=MUTED); a.set_axisbelow(True); a.yaxis.grid(True, color="#ECE9E4", lw=0.5)
+    for sp in ("top", "right", "left"): a.spines[sp].set_visible(False)
+    a.spines["bottom"].set_color("#b8b8b8")
+np.atleast_1d(axs)[0].set_ylabel("Density", fontsize=6.5, color=INK); np.atleast_1d(axs)[0].legend(fontsize=5.5, handlelength=1.2, frameon=False)
 plt.tight_layout(); plt.savefig(f"{OUT}/fig_score_hist{SUF}.png", dpi=300); plt.close()
 
 if SUF:
