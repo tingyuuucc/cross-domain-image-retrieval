@@ -25,8 +25,19 @@ Retrieval (consumer query to 4,734 shop items; 2,216 queries):
 
 `hard-official` negatives (same `pair_id`, different `style`, same category) cover 1,094 test queries.
 Full tables with confidence intervals, thresholds and viewpoint breakdowns are in `results/`.
-A manual audit of 100 hard negatives (single annotator) is in `results/audit_100.csv`:
+A manual audit of 100 hard negatives (single annotator) is in `results/audit_100.csv`
+(columns: `tier`, the query and negative crop ids, their `pair_id_style` products, and `same_product_by_eye (1/0/unsure)`, where 1 = same product, 0 = different product, unsure = unsure).
+Summarise it with `python src/df2_audit_summary.py --csv results/audit_100.csv`. The result:
 1 pair judged the same product, 94 different, 5 unsure (same-product rate 1.0%, Wilson 95% interval 0.2-5.4%).
+
+Robustness (`src/df2_robust.py`, `results/results_robust*.csv`): on the 1,094 queries that have all four tiers, each model's
+hardest tier is unchanged (CLIP: hard-mined, 0.484; FashionSigLIP and MODA: hard-official, 0.654 and 0.831). Resampling `pair_id`s
+(454 of the 455 test `pair_id`s have eligible queries) gives AUC half-widths of at most 0.03, and the paired model differences
+(MODA - FashionSigLIP, FashionSigLIP - CLIP) have 95% intervals that exclude zero in every tier.
+
+![ROC-AUC by negative tier](figures/fig_auc_by_tier_cluster.png)
+
+![Cosine similarity densities](figures/fig_score_hist.png)
 
 Sensitivity check (`--pad`, crops padded to a gray square): FashionSigLIP and MODA AUCs change by at most 0.005 and the
 model order is unchanged in every tier; CLIP improves on easy (0.776 to 0.813) and hard-mined (0.465 to 0.504).
@@ -73,7 +84,7 @@ Images and derived crops/embeddings are excluded from this repository.
 
 ## Reproduce
 
-Tested with Python 3.12 on macOS (Apple GPU via `mps`), torch 2.15.0, transformers 5.24.0, open_clip 4.2.2.
+Tested with Python 3.12 on macOS (Apple GPU via `mps`), torch 2.15.0, torchvision 0.29.2, transformers 5.24.0, open_clip 4.2.2.
 
 ```bash
 pip install -r requirements.txt
@@ -84,8 +95,11 @@ DF2_ANNO_DIR=/path/to/validation/annos python src/df2_stats.py
 # 2. (optional) Table I counts for consumer-to-shop pairs
 python src/df2_c2s_counts.py
 
-# 3. split, crop, embed (long step; resumable). Add --max_pairs 30 for a quick smoke test.
+# 3. split, crop, embed (long step; resumable)
 python src/df2_embed.py --items df2_items.csv --zip /path/to/validation
+#    quick smoke test in a separate folder, so it cannot overwrite the real run:
+#    python src/df2_embed.py --items df2_items.csv --zip /path/to/validation --max_pairs 30 --out smoke_out
+#    python src/df2_eval.py --out smoke_out
 
 # 4. evaluation, figures, audit sample (writes into eval_out/)
 python src/df2_eval.py --out eval_out
@@ -93,14 +107,16 @@ python src/df2_eval.py --out eval_out
 # 5. qualitative example figure
 python src/df2_examples.py --out eval_out
 
-# 6. summarise the manual audit (after labelling eval_out/audit_100.csv) and compare with the --pad run
-python src/df2_audit_summary.py --csv eval_out/audit_100.csv
-python src/df2_compare_pad.py --dir eval_out
-python src/df2_robust.py --out eval_out        # results_robust.csv, results_robust_diff.csv
-
-# sensitivity check: pad crops to a square before the models' own preprocessing
+# 6. sensitivity check: pad crops to a square before the models' own preprocessing
 python src/df2_embed.py --items df2_items.csv --zip /path/to/validation --pad --models clip,fashionsiglip,moda
 python src/df2_eval.py --out eval_out --suffix _pad
+python src/df2_compare_pad.py --dir eval_out      # needs both the main run and the _pad run above
+
+# 7. robustness: common-query AUCs and cluster bootstrap by pair_id (same pairs as the main run)
+python src/df2_robust.py --out eval_out           # results_robust.csv, results_robust_diff.csv, fig_auc_by_tier_cluster.png
+
+# 8. summarise the manual audit (after labelling eval_out/audit_100.csv)
+python src/df2_audit_summary.py --csv eval_out/audit_100.csv
 ```
 
 If the data are in a password-protected zip, pass `--zip /path/validation.zip` and enter the password when asked
@@ -111,7 +127,9 @@ If the data are in a password-protected zip, pass `--zip /path/validation.zip` a
 
 - "Same product" means the same `pair_id` and `style` in the DeepFashion2 annotations. Different styles are mostly different colourways or prints of one design.
 - The manual audit has one annotator and 50 pairs per hard tier, and covers only the two hard tiers.
-- Each query contributes one positive and one negative per tier (fixed seed), and bootstrap intervals resample pairs, not `pair_id`s.
+- Each query contributes one positive and one negative per tier from a single fixed seed, which was not repeated.
+- `df2_eval.py` bootstrap intervals resample single pairs (300 resamples for verification AUC, 1,000 queries for Recall@K) and may be too narrow, because items of one `pair_id` are correlated. `df2_robust.py` resamples `pair_id`s (1,000 resamples, percentile intervals); the report's Fig. 2 uses these. The Recall@K intervals were not recomputed by `pair_id`.
+- An earlier CLIP pilot on 300 random products (`pilot/`) shares 52 of its 286 `pair_id`s with the test split. No model was trained, but the tier design followed that pilot.
 - `figures/` holds only statistical plots; example figures that show DeepFashion2 photos are not included because the data are not redistributable.
 - The models' own preprocessing resizes and centre-crops, which can cut off tall garments. The `--pad` option is a sensitivity check for this.
 - Possible training-data overlap for MODA (see above).
