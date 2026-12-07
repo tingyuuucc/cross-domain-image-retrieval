@@ -7,7 +7,6 @@
 #                  while the best model (last in --models) ranks the exact match first. Falls back to the largest
 #                  rank gap if no such query exists.
 # Ranks are among ALL shop items of the test split (1 = most similar).
-# Tested by Claude on synthetic embeddings only.
 
 import argparse
 import numpy as np, pandas as pd
@@ -61,23 +60,26 @@ pd.DataFrame([dict(label=l, how_selected=sel_text[l], **x.to_dict()) for l, x in
 crop = lambda i: Image.open(f"{OUT}/crops/{int(items.loc[int(i), 'crop_id'])}.jpg")
 
 
+NICE = {"clip": "CLIP", "fashionsiglip": "FashionSigLIP", "moda": "MODA"}
+
+
 def draw(path, figsize, fs, title, dpi):
     fig, axs = plt.subplots(2, 3, figsize=figsize)
     for r, (label, x) in enumerate(sel):
-        for c, (i, ttl, key) in enumerate([(x.q, "consumer query", None), (x.pos, "exact match (same product)", "pos"),
-                                           (x.lk, "lookalike (same pair_id, other style)", "lk")]):
+        for c, (i, ttl, key) in enumerate([(x.q, "Consumer query", None), (x.pos, "Exact match (same product)", "pos"),
+                                           (x.lk, "Lookalike (same pair id, other style)", "lk")]):
             a = axs[r, c]; a.imshow(crop(i)); a.set_xticks([]); a.set_yticks([])
             a.set_title(ttl, fontsize=fs)
             if key:
-                a.set_xlabel("\n".join(f"{m}: cos {x[f'sim_{key}_{m}']:.2f}, rank {int(x[f'rank_{key}_{m}'])}" for m in MODELS), fontsize=fs - 1)
+                a.set_xlabel("\n".join(f"{NICE.get(m, m)}: cos {x[f'sim_{key}_{m}']:.3f}, rank {int(x[f'rank_{key}_{m}']):,}" for m in MODELS), fontsize=fs)
         axs[r, 0].set_ylabel(label, fontsize=fs + 1, fontweight="bold")
     if title:
         plt.suptitle("Exact match vs official lookalike (rank among all test-split shop items; 1 = most similar)", fontsize=fs + 1)
-    plt.tight_layout(h_pad=3.0 if title else 2.6, w_pad=0.6); plt.savefig(path, dpi=dpi); plt.close()
+    plt.tight_layout(h_pad=3.0 if title else 3.2, w_pad=0.6); plt.savefig(path, dpi=dpi); plt.close()
 
 
 draw(f"{OUT}/fig_examples.png", (10, 9), 8, True, 200)
 # compact version sized for a two-column paper (use as a full-width figure, about 7.1 in wide)
-draw(f"{OUT}/fig_examples_report.png", (7.1, 5.3), 6, False, 300)
+draw(f"{OUT}/fig_examples_report.png", (7.1, 5.4), 7, False, 300)
 print(pd.DataFrame([x for _, x in sel]).T.round(3).to_string())
 print("\nsaved:", f"{OUT}/fig_examples.png", f"{OUT}/fig_examples_report.png", f"{OUT}/examples_selected.csv")

@@ -89,7 +89,7 @@ def plot_auc(df, lo_col, hi_col, path, title=None):
     MODELS = ["clip", "fashionsiglip", "moda"]
     NICE = {"clip": "CLIP", "fashionsiglip": "FashionSigLIP", "moda": "MODA"}
     COL = {"clip": "#527B9E", "fashionsiglip": "#D9A45B", "moda": "#59958A"}   # muted (Morandi-style) slate blue / ochre / sage; separation checked with the palette validator
-    INK, MUTED, GRID = "#3B3A39", "#7A7773", "#ECE9E4"
+    INK, MUTED, GRID = "#2B2A29", "#4F4C49", "#ECE9E4"
     plt.rcParams.update({"font.family": "DejaVu Sans", "axes.edgecolor": "#b8b8b8", "text.color": INK})
     fig, ax = plt.subplots(figsize=(5.0, 2.3))
     w, gap = 0.26, 0.03
@@ -103,17 +103,16 @@ def plot_auc(df, lo_col, hi_col, path, title=None):
         ax.errorbar(x, d["auc"], yerr=[(d["auc"] - d[lo_col]).clip(lower=0), (d[hi_col] - d["auc"]).clip(lower=0)], fmt="none",
                     ecolor="#4A4846", elinewidth=0.8, capsize=1.6, capthick=0.8, zorder=3)
         for xi, v, hi in zip(x, d["auc"], d[hi_col]):
-            ax.text(xi, hi + 0.015, f"{v:.3f}", ha="center", va="bottom", fontsize=5.6, color=INK, zorder=4)
+            ax.text(xi, hi + 0.015, f"{v:.3f}", ha="center", va="bottom", fontsize=6.6, color=INK, zorder=4)
     ax.axhline(0.5, color="#9A958E", ls=(0, (4, 3)), lw=0.9, zorder=3)
-    ax.text(3.5, 0.527, "chance", ha="right", va="bottom", fontsize=6, color=MUTED, style="italic")
     ax.set_xticks(centers)
-    ax.set_xticklabels(["Easy", "Medium", "Hard-official", "Hard-mined"], fontsize=7.5)
+    ax.set_xticklabels(["Easy", "Medium", "Hard-official", "Hard-mined"], fontsize=8.5)
     ax.set_xlim(-0.5, 3.5); ax.set_ylim(0, 1.12)
-    ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0]); ax.set_yticklabels(["0", "0.25", "0.5", "0.75", "1.0"], fontsize=7, color=MUTED)
-    ax.set_ylabel("ROC-AUC (test)", fontsize=7.5, color=INK)
+    ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0]); ax.set_yticklabels(["0", "0.25", "0.5", "0.75", "1.0"], fontsize=8, color=MUTED)
+    ax.set_ylabel("ROC-AUC (test)", fontsize=8.5, color=INK)
     ax.tick_params(axis="x", length=0, pad=4); ax.tick_params(axis="y", length=0)
     for s in ("top", "right", "left"): ax.spines[s].set_visible(False)
-    ax.legend(fontsize=7, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False,
+    ax.legend(fontsize=8.2, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False,
               handlelength=1.0, handleheight=1.0, columnspacing=1.6, borderaxespad=0.2)
     if title: ax.set_title(title, fontsize=8, pad=18, color=INK)
     fig.tight_layout()
