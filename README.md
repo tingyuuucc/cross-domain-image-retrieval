@@ -25,10 +25,12 @@ Retrieval (consumer query to 4,734 shop items; 2,216 queries):
 
 `hard-official` negatives (same `pair_id`, different `style`, same category) cover 1,094 test queries.
 Full tables with confidence intervals, thresholds and viewpoint breakdowns are in `results/`.
-A manual audit of 100 hard negatives (single annotator) is in `results/audit_100.csv`
+A manual audit of 100 hard negatives is in `results/audit_100.csv` (the author) and `results/audit_100_annotator2.csv` (a second annotator who did not see the author's labels)
 (columns: `tier`, the query and negative crop ids, their `pair_id_style` products, and `same_product_by_eye (1/0/unsure)`, where 1 = same product, 0 = different product, unsure = unsure).
 Summarise it with `python src/df2_audit_summary.py --csv results/audit_100.csv`. The result:
 1 pair judged the same product, 94 different, 5 unsure (same-product rate 1.0%, Wilson 95% interval 0.2-5.4%).
+The second annotator judged 0 pairs the same, 95 different, 5 unsure. The two annotators agree on 97 of 100 labels
+(Cohen's kappa 0.71 over three classes); compute it with `python src/df2_audit_agreement.py --a results/audit_100.csv --b results/audit_100_annotator2.csv`.
 
 Robustness (`src/df2_robust.py`, `results/results_robust*.csv`): on the 1,094 queries that have all four tiers, each model's
 hardest tier is unchanged (CLIP: hard-mined, 0.484; FashionSigLIP and MODA: hard-official, 0.654 and 0.831). Resampling `pair_id`s
@@ -69,6 +71,7 @@ src/
   df2_eval.py         build the negative tiers, run verification + retrieval, make figures, audit sample
   df2_examples.py     qualitative figure: exact match vs lookalike with each model's rank
   df2_audit_summary.py  count same / different / unsure in the manual audit, with Wilson intervals
+  df2_audit_agreement.py  blind label sheet for a second annotator; agreement and Cohen's kappa between two annotators
   df2_compare_pad.py    compare the main run with the --pad sensitivity run
   df2_robust.py         common-query AUCs and cluster bootstrap by pair_id (reads eval_pairs.csv, same pairs)
 pilot/                small pilot scripts used to design the study (not needed to reproduce the final results)
@@ -118,6 +121,7 @@ python src/df2_robust.py --out eval_out           # results_robust.csv, results_
 # 8. summarise the manual audit: the author's completed labels are in results/audit_100.csv
 python src/df2_audit_summary.py --csv results/audit_100.csv
 # (to label your own sample, fill in eval_out/audit_100.csv and pass that path instead)
+python src/df2_audit_agreement.py --a results/audit_100.csv --b results/audit_100_annotator2.csv
 ```
 
 If the data are in a password-protected zip, pass `--zip /path/validation.zip` and enter the password when asked
