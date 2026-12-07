@@ -25,8 +25,9 @@ Retrieval (consumer query to 4,734 shop items; 2,216 queries):
 
 `hard-official` negatives (same `pair_id`, different `style`, same category) cover 1,094 test queries.
 Full tables with confidence intervals, thresholds and viewpoint breakdowns are in `results/`.
-A manual audit of 100 hard negatives is in `results/audit_100.csv` (the author) and `results/audit_100_annotator2.csv` (a second annotator who did not see the author's labels)
-(columns: `tier`, the query and negative crop ids, their `pair_id_style` products, and `same_product_by_eye (1/0/unsure)`, where 1 = same product, 0 = different product, unsure = unsure).
+A manual audit of 100 hard negatives is in `results/audit_100.csv` (the author) and `results/audit_100_annotator2.csv` (a second annotator who did not see the author's labels).
+`audit_100.csv` has the columns `tier`, the query and negative crop ids, their `pair_id_style` products, and `same_product_by_eye (1/0/unsure)`, where 1 = same product, 0 = different product, unsure = unsure.
+`audit_100_annotator2.csv` is a blind sheet with only `audit_id` and the same label column (no tier or product ids); rows match by `audit_id`.
 Summarise it with `python src/df2_audit_summary.py --csv results/audit_100.csv`. The result:
 1 pair judged the same product, 94 different, 5 unsure (same-product rate 1.0%, Wilson 95% interval 0.2-5.4%).
 The second annotator judged 0 pairs the same, 95 different, 5 unsure. The two annotators agree on 97 of 100 labels
@@ -131,7 +132,7 @@ If the data are in a password-protected zip, pass `--zip /path/validation.zip` a
 ## Limitations
 
 - "Same product" means the same `pair_id` and `style` in the DeepFashion2 annotations. Different styles are mostly different colourways or prints of one design.
-- The manual audit has one annotator and 50 pairs per hard tier, and covers only the two hard tiers.
+- The manual audit covers 100 hard-negative pairs (50 per hard tier) and involves two independent annotators, with three disagreements and five unsure cases per annotator. It covers only the two hard tiers.
 - Each query contributes one positive and one negative per tier from a single fixed seed, which was not repeated.
 - `df2_eval.py` bootstrap intervals resample single pairs (300 resamples for verification AUC, 1,000 queries for Recall@K) and may be too narrow, because items of one `pair_id` are correlated. `df2_robust.py` resamples `pair_id`s (1,000 resamples, percentile intervals); the report's Fig. 2 uses these. The Recall@K intervals were not recomputed by `pair_id`.
 - An earlier CLIP pilot on 300 random products (`pilot/`) shares 52 of its 286 `pair_id`s with the test split. No model was trained, but the tier design followed that pilot.
