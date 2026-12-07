@@ -81,22 +81,42 @@ print("\nPaired model gaps (same resamples)\n", dif.round(3).to_string(index=Fal
 c = res[res["population"] == "common_queries"].pivot(index="model", columns="tier", values="auc")[TIERS]
 print("\nHardest tier per model on the common queries:\n", c.idxmin(axis=1).to_string())
 
-# Fig. 2 version with the cluster-bootstrap intervals (all queries), same style as df2_eval.py
+# Fig. 2 version with the cluster-bootstrap intervals (all queries)
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
-NICE = {"clip": "CLIP", "fashionsiglip": "FashionSigLIP", "moda": "MODA"}
-ver = res[res["population"] == "all_queries"]
-fig, ax = plt.subplots(figsize=(5.0, 2.5))
-w = 0.8 / len(MODELS)
-for j, m in enumerate(MODELS):
-    d = ver[ver["model"] == m].set_index("tier").reindex(TIERS)
-    x = np.arange(len(TIERS)) + j * w
-    ax.bar(x, d["auc"], w, yerr=[d["auc"] - d["ci_lo"], d["ci_hi"] - d["auc"]], capsize=2, label=NICE.get(m, m))
-    for xi, v, hi in zip(x, d["auc"], d["ci_hi"]):
-        ax.text(xi, hi + 0.012, f"{v:.3f}", ha="center", va="bottom", fontsize=5.5)
-ax.axhline(0.5, color="gray", ls="--", lw=0.8, label="Chance (0.5)")
-ax.set_xticks(np.arange(len(TIERS)) + w * (len(MODELS) - 1) / 2)
-ax.set_xticklabels([t.capitalize().replace("_", "-") for t in TIERS])
-ax.set_ylabel("ROC-AUC (test)"); ax.set_ylim(0.0, 1.1); ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
-ax.legend(fontsize=7, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.12), frameon=False)
-ax.set_title("ROC-AUC by Negative Tier (" + ("Square-Padded" if SUF else "Original") + " Crops)", fontsize=9)
-plt.tight_layout(); plt.savefig(f"{OUT}/fig_auc_by_tier_cluster{SUF}.png", dpi=200, bbox_inches="tight"); plt.close()
+def plot_auc(df, lo_col, hi_col, path, title=None):
+    """Grouped bars: ROC-AUC per negative tier, one bar per model, 95% CI whiskers, chance line."""
+    TIERS = ["easy", "medium", "hard_official", "hard_mined"]
+    MODELS = ["clip", "fashionsiglip", "moda"]
+    NICE = {"clip": "CLIP", "fashionsiglip": "FashionSigLIP", "moda": "MODA"}
+    COL = {"clip": "#527B9E", "fashionsiglip": "#D9A45B", "moda": "#59958A"}   # muted (Morandi-style) slate blue / ochre / sage; separation checked with the palette validator
+    INK, MUTED, GRID = "#3B3A39", "#7A7773", "#ECE9E4"
+    plt.rcParams.update({"font.family": "DejaVu Sans", "axes.edgecolor": "#b8b8b8", "text.color": INK})
+    fig, ax = plt.subplots(figsize=(5.0, 2.3))
+    w, gap = 0.26, 0.03
+    centers = np.arange(len(TIERS))
+    ax.set_axisbelow(True)
+    ax.yaxis.grid(True, color=GRID, lw=0.6)
+    for j, m in enumerate(MODELS):
+        d = df[df["model"] == m].set_index("tier").reindex(TIERS)
+        x = centers + (j - 1) * (w + gap)
+        ax.bar(x, d["auc"], w, color=COL[m], edgecolor="white", linewidth=1.0, label=NICE[m], zorder=2)
+        ax.errorbar(x, d["auc"], yerr=[(d["auc"] - d[lo_col]).clip(lower=0), (d[hi_col] - d["auc"]).clip(lower=0)], fmt="none",
+                    ecolor="#4A4846", elinewidth=0.8, capsize=1.6, capthick=0.8, zorder=3)
+        for xi, v, hi in zip(x, d["auc"], d[hi_col]):
+            ax.text(xi, hi + 0.015, f"{v:.3f}", ha="center", va="bottom", fontsize=5.6, color=INK, zorder=4)
+    ax.axhline(0.5, color="#9A958E", ls=(0, (4, 3)), lw=0.9, zorder=3)
+    ax.text(3.5, 0.527, "chance", ha="right", va="bottom", fontsize=6, color=MUTED, style="italic")
+    ax.set_xticks(centers)
+    ax.set_xticklabels(["Easy", "Medium", "Hard-official", "Hard-mined"], fontsize=7.5)
+    ax.set_xlim(-0.5, 3.5); ax.set_ylim(0, 1.12)
+    ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0]); ax.set_yticklabels(["0", "0.25", "0.5", "0.75", "1.0"], fontsize=7, color=MUTED)
+    ax.set_ylabel("ROC-AUC (test)", fontsize=7.5, color=INK)
+    ax.tick_params(axis="x", length=0, pad=4); ax.tick_params(axis="y", length=0)
+    for s in ("top", "right", "left"): ax.spines[s].set_visible(False)
+    ax.legend(fontsize=7, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False,
+              handlelength=1.0, handleheight=1.0, columnspacing=1.6, borderaxespad=0.2)
+    if title: ax.set_title(title, fontsize=8, pad=18, color=INK)
+    fig.tight_layout()
+    fig.savefig(path, dpi=300, bbox_inches="tight", facecolor="white"); plt.close(fig)
+
+plot_auc(res[res["population"] == "all_queries"], "ci_lo", "ci_hi", f"{OUT}/fig_auc_by_tier_cluster{SUF}.png")
