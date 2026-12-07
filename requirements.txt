@@ -1,4 +1,5 @@
 torch>=2.0
+torchvision
 transformers>=4.40
 open_clip_torch>=2.24
 numpy
